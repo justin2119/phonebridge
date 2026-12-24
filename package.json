@@ -1,0 +1,13 @@
+{
+  "name": "phonebridge",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/desktop", "packages/protocol"],
+  "scripts": {
+    "desktop:dev": "npm run dev -w apps/desktop",
+    "desktop:build": "npm run build -w apps/desktop",
+    "protocol:build": "npm run build -w packages/protocol",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {"node": ">=20"}
+}

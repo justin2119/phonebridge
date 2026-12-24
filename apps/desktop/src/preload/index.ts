@@ -1,5 +1,22 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
+import type { FramePacket, PhoneBridgeApi } from '../shared/bridge';
+import type { SessionState } from '@phonebridge/protocol';
 
-contextBridge.exposeInMainWorld('phonebridge', {
+function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
+  const listener = (_event: unknown, payload: T) => cb(payload);
+  ipcRenderer.on(channel, listener);
+  return () => {
+    ipcRenderer.removeListener(channel, listener);
+  };
+}
+
+const api: PhoneBridgeApi = {
   platform: process.platform,
-});
+  startSession: () => ipcRenderer.invoke('session:start') as Promise<SessionState>,
+  stopSession: () => ipcRenderer.invoke('session:stop') as Promise<SessionState>,
+  getState: () => ipcRenderer.invoke('session:getState') as Promise<SessionState>,
+  onState: (cb) => subscribe<SessionState>('session:state', cb),
+  onFrame: (cb) => subscribe<FramePacket>('session:frame', cb),
+};
+
+contextBridge.exposeInMainWorld('phonebridge', api);

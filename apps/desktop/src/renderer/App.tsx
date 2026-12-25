@@ -216,6 +216,8 @@ export function App() {
     background: '#000',
   };
   const videoBoxStyle = fullscreen ? fullVideoBox : normalVideoBox;
+  // Fullscreen or landscape: the picture covers the whole box with no black bars.
+  const fillViewport = fullscreen || effectiveOrientation === 'landscape';
 
   const renderStreaming = () => (
     <>
@@ -249,6 +251,7 @@ export function App() {
                   hardwareAcceleration={settings.hardwareAcceleration}
                   smoothing={settings.smoothing}
                   pixelated={settings.pixelated}
+                  fillViewport={fillViewport}
                   onStats={setStats}
                   onFrameSize={setFrameSize}
                 />

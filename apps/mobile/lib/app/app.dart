@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router.dart';
+import 'ui.dart';
 
 class PhoneBridgeApp extends ConsumerWidget {
   const PhoneBridgeApp({super.key});
@@ -13,7 +14,9 @@ class PhoneBridgeApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
+        colorScheme: ColorScheme.fromSeed(seedColor: PbColors.blue),
+        scaffoldBackgroundColor: PbColors.surface,
+        fontFamily: 'Inter',
       ),
       routerConfig: ref.watch(routerProvider),
     );

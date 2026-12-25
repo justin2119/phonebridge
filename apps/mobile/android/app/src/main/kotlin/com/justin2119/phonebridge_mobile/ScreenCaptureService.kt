@@ -36,7 +36,8 @@ class ScreenCaptureService : Service() {
         startAsForeground()
 
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
-        val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
+        @Suppress("DEPRECATION")
+        val data: Intent? = intent.getParcelableExtra(EXTRA_DATA)
         if (resultCode != Activity.RESULT_OK || data == null) {
             ScreenBridge.emitError("Screen capture permission is missing.")
             stopCapture()
@@ -50,8 +51,10 @@ class ScreenCaptureService : Service() {
             dpi = intent.getIntExtra(EXTRA_DPI, 320),
         )
         try {
-            val manager = getSystemService(MediaProjectionManager::class.java)
-            val mediaProjection = manager.getMediaProjection(resultCode, data)
+            val manager: MediaProjectionManager = getSystemService(MediaProjectionManager::class.java)
+                ?: throw IllegalStateException("MediaProjectionManager is unavailable on this device.")
+            val mediaProjection: MediaProjection = manager.getMediaProjection(resultCode, data)
+                ?: throw IllegalStateException("The system did not return a MediaProjection.")
             mediaProjection.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() {
                     stopCapture()
@@ -84,7 +87,8 @@ class ScreenCaptureService : Service() {
 
     private fun startAsForeground() {
         val channelId = "phonebridge_capture"
-        val manager = getSystemService(NotificationManager::class.java)
+        val manager: NotificationManager = getSystemService(NotificationManager::class.java)
+            ?: throw IllegalStateException("NotificationManager is unavailable on this device.")
         manager.createNotificationChannel(
             NotificationChannel(channelId, "Screen sharing", NotificationManager.IMPORTANCE_LOW)
         )

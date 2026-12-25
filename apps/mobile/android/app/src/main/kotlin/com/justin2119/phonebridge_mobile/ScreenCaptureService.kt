@@ -12,6 +12,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 
 /**
  * Foreground service that owns the MediaProjection and the encoder.
@@ -43,7 +44,7 @@ class ScreenCaptureService : Service() {
             stopCapture()
             return
         }
-        val config = CaptureConfig(
+        val requested = CaptureConfig(
             width = intent.getIntExtra(EXTRA_WIDTH, 0),
             height = intent.getIntExtra(EXTRA_HEIGHT, 0),
             fps = intent.getIntExtra(EXTRA_FPS, CaptureConfig.FPS),
@@ -61,10 +62,28 @@ class ScreenCaptureService : Service() {
                 }
             }, Handler(Looper.getMainLooper()))
             projection = mediaProjection
-            encoder = ScreenEncoder(config, mediaProjection).also { it.start() }
+
+            // Try the requested size first. If the device encoder rejects it, retry at 720p.
+            val candidates = listOf(
+                requested,
+                CaptureConfig.compute(this, CaptureConfig.FALLBACK_MAX_LONG_SIDE),
+            ).distinct()
+            var started: ScreenEncoder? = null
+            var lastError: Exception? = null
+            for (candidate in candidates) {
+                try {
+                    started = ScreenEncoder(candidate, mediaProjection).also { it.start() }
+                    break
+                } catch (e: Exception) {
+                    Log.w(TAG, "Capture failed at ${candidate.width}x${candidate.height}", e)
+                    lastError = e
+                }
+            }
+            encoder = started ?: throw (lastError ?: IllegalStateException("Encoder did not start."))
             isRunning = true
         } catch (e: Exception) {
-            ScreenBridge.emitError("Could not start screen capture: ${e.message}")
+            Log.e(TAG, "Screen capture start failed", e)
+            ScreenBridge.emitError("Could not start screen capture (${e.javaClass.simpleName}): ${e.message}")
             stopCapture()
         }
     }
@@ -102,6 +121,7 @@ class ScreenCaptureService : Service() {
     }
 
     companion object {
+        private const val TAG = "PhoneBridgeService"
         const val ACTION_START = "com.justin2119.phonebridge_mobile.action.START"
         const val ACTION_STOP = "com.justin2119.phonebridge_mobile.action.STOP"
         const val EXTRA_RESULT_CODE = "resultCode"

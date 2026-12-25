@@ -5,30 +5,35 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
- * Capture geometry and encoder settings. The long side is capped at 1280 px so the
- * stream stays within H.264 Baseline level 3.1, which the desktop decoder is configured for.
+ * Capture geometry and encoder settings.
+ *
+ * Width and height are floored to a multiple of 16. Hardware H.264 encoders on many Qualcomm
+ * devices (including the Motorola Edge series) reject or fail on sizes that are not macroblock
+ * aligned, and the virtual display must use exactly the same size as the encoder surface.
  */
 data class CaptureConfig(val width: Int, val height: Int, val fps: Int, val bitrate: Int, val dpi: Int) {
     companion object {
         const val FPS = 30
-        private const val MAX_LONG_SIDE = 1280
+        const val DEFAULT_MAX_LONG_SIDE = 1280
+        const val FALLBACK_MAX_LONG_SIDE = 720
+        private const val ALIGN = 16
 
-        fun compute(context: Context): CaptureConfig {
+        fun compute(context: Context, maxLongSide: Int = DEFAULT_MAX_LONG_SIDE): CaptureConfig {
             val wm = context.getSystemService(WindowManager::class.java)
+                ?: throw IllegalStateException("WindowManager is unavailable on this device.")
             val metrics = DisplayMetrics()
             @Suppress("DEPRECATION")
             wm.defaultDisplay.getRealMetrics(metrics)
-            val longSide = max(metrics.widthPixels, metrics.heightPixels)
-            val scale = min(1f, MAX_LONG_SIDE.toFloat() / longSide)
-            val w = evenize(metrics.widthPixels * scale)
-            val h = evenize(metrics.heightPixels * scale)
+            val longSide = max(metrics.widthPixels, metrics.heightPixels).toFloat()
+            val scale = min(1f, maxLongSide.toFloat() / longSide)
+            val w = align(metrics.widthPixels * scale)
+            val h = align(metrics.heightPixels * scale)
             val bitrate = (w.toLong() * h * FPS / 10).toInt().coerceIn(2_000_000, 8_000_000)
             return CaptureConfig(w, h, FPS, bitrate, metrics.densityDpi)
         }
 
-        private fun evenize(value: Float): Int = max(2, (value.roundToInt() / 2) * 2)
+        private fun align(value: Float): Int = max(ALIGN, (value.toInt() / ALIGN) * ALIGN)
     }
 }

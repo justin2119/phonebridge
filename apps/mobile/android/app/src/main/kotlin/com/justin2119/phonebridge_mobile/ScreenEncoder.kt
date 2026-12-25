@@ -136,7 +136,10 @@ class ScreenEncoder(private val config: CaptureConfig, private val projection: M
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, config.bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, config.fps)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            // A keyframe every 2 seconds. Every-frame keyframes waste bits and make the picture soft at 10 to 15 Mbps.
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+            // Level 4.2 covers 1920-pixel-wide frames. The desktop decoder is configured for the same level.
+            setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel42)
             if (strict) {
                 setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
                 setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)

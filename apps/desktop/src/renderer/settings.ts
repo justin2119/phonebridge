@@ -46,11 +46,11 @@ export const SCALE_OPTIONS: { value: ScaleMode; label: string }[] = [
   { value: 'fill', label: 'Remplir' },
 ];
 
-// The phone encodes Baseline today. Main and High only configure the decoder, which accepts lower profiles.
+// Level 4.2 (the 0x2A suffix) is needed for 1920-pixel-wide frames. The phone encodes Baseline; Main and High only configure the decoder, which accepts lower profiles.
 const H264_CODECS: Record<H264Profile, string> = {
-  baseline: 'avc1.42E020',
-  main: 'avc1.4D0020',
-  high: 'avc1.640020',
+  baseline: 'avc1.42E02A',
+  main: 'avc1.4D002A',
+  high: 'avc1.64002A',
 };
 
 export function codecFor(profile: H264Profile): string {

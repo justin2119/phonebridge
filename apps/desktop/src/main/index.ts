@@ -21,6 +21,8 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  win.on('enter-full-screen', () => send('window:fullscreen', true));
+  win.on('leave-full-screen', () => send('window:fullscreen', false));
   win.on('closed', () => {
     win = null;
   });
@@ -43,6 +45,13 @@ app.whenReady().then(() => {
     return server.getState();
   });
   ipcMain.handle('session:getState', () => server.getState());
+
+  // Native window fullscreen (borderless, covers the whole screen).
+  ipcMain.handle('window:set-fullscreen', (_event, on: unknown) => {
+    win?.setFullScreen(Boolean(on));
+    return win?.isFullScreen() ?? false;
+  });
+  ipcMain.handle('window:is-fullscreen', () => win?.isFullScreen() ?? false);
 
   createWindow();
 

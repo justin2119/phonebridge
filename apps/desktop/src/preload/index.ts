@@ -17,6 +17,9 @@ const api: PhoneBridgeApi = {
   getState: () => ipcRenderer.invoke('session:getState') as Promise<SessionState>,
   onState: (cb) => subscribe<SessionState>('session:state', cb),
   onFrame: (cb) => subscribe<FramePacket>('session:frame', cb),
+  setFullscreen: (on) => ipcRenderer.invoke('window:set-fullscreen', on) as Promise<boolean>,
+  isFullscreen: () => ipcRenderer.invoke('window:is-fullscreen') as Promise<boolean>,
+  onFullscreen: (cb) => subscribe<boolean>('window:fullscreen', cb),
 };
 
 contextBridge.exposeInMainWorld('phonebridge', api);

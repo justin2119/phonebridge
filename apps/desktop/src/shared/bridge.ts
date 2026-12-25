@@ -13,6 +13,9 @@ export interface PhoneBridgeApi {
   getState(): Promise<SessionState>;
   onState(cb: (state: SessionState) => void): () => void;
   onFrame(cb: (frame: FramePacket) => void): () => void;
+  setFullscreen(on: boolean): Promise<boolean>;
+  isFullscreen(): Promise<boolean>;
+  onFullscreen(cb: (on: boolean) => void): () => void;
 }
 
 declare global {

@@ -1,30 +1,50 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { VIDEO_CODEC, type StreamInfo } from '@phonebridge/protocol';
+import type { StreamInfo } from '@phonebridge/protocol';
 import { C, SANS } from './theme';
+import type { ScaleMode, Smoothing } from './settings';
 
-export type ScaleMode = 'fit' | 'fill' | '100' | '75' | '50';
+export interface FrameSize {
+  width: number;
+  height: number;
+}
 
 interface Props {
   stream: StreamInfo | null;
-  mode: ScaleMode;
+  scale: ScaleMode;
+  codec: string;
+  hardwareAcceleration: boolean;
+  smoothing: Smoothing;
+  pixelated: boolean;
   onStats?: (stats: { fps: number; kbps: number }) => void;
+  onFrameSize?: (size: FrameSize) => void;
 }
 
-function canvasStyle(mode: ScaleMode, width: number, height: number): CSSProperties {
-  const base: CSSProperties = { display: 'block', borderRadius: 12, background: '#000' };
+function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean): CSSProperties {
+  const base: CSSProperties = {
+    display: 'block',
+    background: '#000',
+    borderRadius: 12,
+    imageRendering: pixelated ? 'pixelated' : 'auto',
+  };
   if (mode === 'fill') return { ...base, width: '100%', height: '100%', objectFit: 'cover' };
-  if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' };
+  // Auto width and height with max constraints keeps the aspect ratio, so the picture is never distorted.
+  if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%' };
   const ratio = mode === '100' ? 1 : mode === '75' ? 0.75 : 0.5;
-  return { ...base, width: Math.round(width * ratio), height: Math.round(height * ratio) };
+  return { ...base, width: Math.round(size.width * ratio), height: Math.round(size.height * ratio) };
 }
 
 /**
- * Decodes Annex B H.264 frames received over IPC with WebCodecs VideoDecoder and draws each
- * decoded frame onto a canvas. Scale mode only changes CSS, so the decoder is not reconfigured.
+ * Decodes Annex B H.264 frames from IPC with WebCodecs and draws them to a canvas.
+ * When the phone rotates, the decoded frame size changes; the canvas follows it so the picture keeps its aspect.
  */
-export function VideoPlayer({ stream, mode, onStats }: Props) {
+export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smoothing, pixelated, onStats, onFrameSize }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [unsupported, setUnsupported] = useState(false);
+  const [size, setSize] = useState<FrameSize>({ width: stream?.width ?? 0, height: stream?.height ?? 0 });
+
+  // Read through a ref so changing these never recreates the decoder.
+  const latest = useRef({ smoothing, onStats, onFrameSize });
+  latest.current = { smoothing, onStats, onFrameSize };
 
   const active = stream !== null;
   const width = stream?.width ?? 0;
@@ -38,17 +58,35 @@ export function VideoPlayer({ stream, mode, onStats }: Props) {
     }
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = width;
-    canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    canvas.width = width;
+    canvas.height = height;
+    setSize({ width, height });
+    latest.current.onFrameSize?.({ width, height });
+
+    let curW = width;
+    let curH = height;
     let decodedFrames = 0;
     let receivedBytes = 0;
     let started = false;
 
     const decoder = new VideoDecoder({
       output: (frame) => {
+        const fw = frame.displayWidth;
+        const fh = frame.displayHeight;
+        if (fw !== curW || fh !== curH) {
+          curW = fw;
+          curH = fh;
+          canvas.width = fw;
+          canvas.height = fh;
+          const next = { width: fw, height: fh };
+          setSize(next);
+          latest.current.onFrameSize?.(next);
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = latest.current.smoothing;
         ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
         frame.close();
         decodedFrames += 1;
@@ -59,15 +97,17 @@ export function VideoPlayer({ stream, mode, onStats }: Props) {
     });
     try {
       decoder.configure({
-        codec: VIDEO_CODEC,
+        codec,
         codedWidth: width,
         codedHeight: height,
         optimizeForLatency: true,
+        hardwareAcceleration: hardwareAcceleration ? 'prefer-hardware' : 'prefer-software',
         avc: { format: 'annexb' },
       } as VideoDecoderConfig);
     } catch (err) {
       console.error('VideoDecoder configure failed:', err);
       setUnsupported(true);
+      if (decoder.state !== 'closed') decoder.close();
       return;
     }
 
@@ -87,7 +127,7 @@ export function VideoPlayer({ stream, mode, onStats }: Props) {
     });
 
     const timer = setInterval(() => {
-      onStats?.({ fps: decodedFrames, kbps: Math.round((receivedBytes * 8) / 1000) });
+      latest.current.onStats?.({ fps: decodedFrames, kbps: Math.round((receivedBytes * 8) / 1000) });
       decodedFrames = 0;
       receivedBytes = 0;
     }, 1000);
@@ -97,18 +137,27 @@ export function VideoPlayer({ stream, mode, onStats }: Props) {
       unsubscribe();
       if (decoder.state !== 'closed') decoder.close();
     };
-    // onStats is intentionally left out so a new callback identity does not reset the decoder.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, width, height]);
+  }, [active, width, height, codec, hardwareAcceleration]);
 
   if (!active) return null;
   if (unsupported) {
-    return <p style={{ color: C.red, fontFamily: SANS }}>WebCodecs VideoDecoder is not available in this renderer.</p>;
+    return <p style={{ color: C.red, fontFamily: SANS }}>WebCodecs VideoDecoder n'est pas disponible dans cette fenêtre.</p>;
   }
 
   return (
-    <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0b1220', borderRadius: 12 }}>
-      <canvas ref={canvasRef} style={canvasStyle(mode, width, height)} />
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#0b1220',
+        borderRadius: 12,
+        overflow: 'hidden',
+      }}
+    >
+      <canvas ref={canvasRef} style={canvasStyle(scale, size, pixelated)} />
     </div>
   );
 }

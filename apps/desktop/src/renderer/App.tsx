@@ -1,62 +1,52 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { DEFAULT_CONTROL_PORT, TARGET_FPS, type SessionState } from '@phonebridge/protocol';
-import { VideoPlayer, type ScaleMode } from './VideoPlayer';
+import { DEFAULT_CONTROL_PORT, type SessionState } from '@phonebridge/protocol';
+import { VideoPlayer, type FrameSize } from './VideoPlayer';
+import { DisplayPage } from './DisplayPage';
+import { SettingsPage } from './SettingsPage';
+import { IconBolt, IconDisplay, IconHome, IconInfo, IconPhone, IconSettings, IconShield, IconWifi } from './icons';
 import { C, MONO, SANS } from './theme';
+import { SCALE_OPTIONS, codecFor, useSettings, type ScaleMode } from './settings';
+import { Segmented, cardStyle, ghostButton, pageLead, pageTitle } from './ui';
 
-const SCALE_OPTIONS: { value: ScaleMode; label: string }[] = [
-  { value: '100', label: '100%' },
-  { value: '75', label: '75%' },
-  { value: '50', label: '50%' },
-  { value: 'fit', label: 'Ajuster' },
+type Page = 'home' | 'display' | 'settings' | 'about';
+
+const NAV: { key: Page; label: string; icon: ReactNode }[] = [
+  { key: 'home', label: 'Accueil', icon: <IconHome /> },
+  { key: 'display', label: 'Affichage', icon: <IconDisplay /> },
+  { key: 'settings', label: 'Paramètres', icon: <IconSettings /> },
+  { key: 'about', label: 'À propos', icon: <IconInfo /> },
 ];
 
 const FEATURES = [
-  { icon: '\u{1F4F6}', title: "Point d'accès", text: 'Activé automatiquement' },
-  { icon: '\u{1F512}', title: 'Connexion sécurisée', text: 'Aucune donnée en ligne' },
-  { icon: '\u26A1', title: 'Rapide & Simple', text: 'En 3 étapes seulement' },
-];
-
-const NAV = [
-  { key: 'home', label: 'Accueil', icon: '\u2302' },
-  { key: 'settings', label: 'Paramètres', icon: '\u2699' },
-  { key: 'about', label: 'À propos', icon: '\u24D8' },
+  { icon: <IconWifi size={20} />, title: "Point d'accès", text: 'Activé automatiquement' },
+  { icon: <IconShield size={20} />, title: 'Connexion sécurisée', text: 'Aucune donnée en ligne' },
+  { icon: <IconBolt size={20} />, title: 'Rapide & Simple', text: 'En 3 étapes seulement' },
 ];
 
 const s: Record<string, CSSProperties> = {
   root: { display: 'flex', height: '100vh', background: C.bg, color: C.text, fontFamily: SANS, WebkitFontSmoothing: 'antialiased' },
   sidebar: { width: 220, flexShrink: 0, background: `linear-gradient(180deg, ${C.navy} 0%, ${C.navyDeep} 100%)`, color: '#fff', display: 'flex', flexDirection: 'column', padding: '24px 16px', boxSizing: 'border-box' },
   brand: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, fontWeight: 700, marginBottom: 32 },
+  brandIcon: { width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,0.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
   navItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', borderRadius: 10, fontSize: 14, color: 'rgba(255,255,255,0.82)', cursor: 'pointer', border: 'none', background: 'transparent', width: '100%', textAlign: 'left', fontFamily: SANS, marginBottom: 4 },
   navActive: { background: C.blue, color: '#fff', boxShadow: '0 4px 14px rgba(42,125,250,0.35)' },
   sideFoot: { marginTop: 'auto', fontSize: 11, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 },
   main: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', padding: '28px 36px', boxSizing: 'border-box' },
   pill: { display: 'inline-flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start', padding: '6px 12px', borderRadius: 999, background: C.greenBg, color: C.green, fontSize: 12, fontWeight: 600 },
-  h1: { fontSize: 30, fontWeight: 700, margin: '14px 0 8px', color: C.text },
-  lead: { fontSize: 14, color: C.muted, margin: 0, maxWidth: 620, lineHeight: 1.6 },
-  card: { background: C.card, borderRadius: 16, boxShadow: '0 10px 30px rgba(15,31,77,0.08)', padding: 32, marginTop: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center' },
+  centerCard: { ...cardStyle, marginTop: 24, alignItems: 'center', textAlign: 'center', padding: 32, gap: 20, width: 'auto' },
   btnPrimary: { display: 'inline-flex', alignItems: 'center', gap: 10, padding: '13px 26px', borderRadius: 12, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, boxShadow: '0 6px 18px rgba(42,125,250,0.35)' },
   btnDanger: { display: 'inline-flex', alignItems: 'center', gap: 10, padding: '13px 26px', borderRadius: 12, border: 'none', background: C.red, color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS },
-  btnGhost: { padding: '8px 14px', borderRadius: 10, border: `1px solid ${C.line}`, background: C.card, color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS },
-  btnGhostActive: { background: C.blue, borderColor: C.blue, color: '#fff' },
   disabled: { opacity: 0.45, cursor: 'not-allowed' },
   qrWrap: { padding: 14, background: '#fff', borderRadius: 14, border: `1px solid ${C.line}` },
   features: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginTop: 'auto', paddingTop: 24 },
   feature: { background: C.card, borderRadius: 14, padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 14px rgba(15,31,77,0.05)' },
-  featIcon: { width: 42, height: 42, borderRadius: 12, background: '#e8f0fe', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 },
-  footer: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: C.muted, fontFamily: MONO, marginTop: 16 },
+  featIcon: { width: 42, height: 42, borderRadius: 12, background: '#e8f0fe', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  footer: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: C.muted, fontFamily: MONO, marginTop: 24 },
 };
 
-function Btn({ children, onClick, disabled, active, style }: { children: ReactNode; onClick: () => void; disabled?: boolean; active?: boolean; style?: CSSProperties }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      style={{ ...s.btnGhost, ...(active ? s.btnGhostActive : {}), ...(disabled ? s.disabled : {}), ...style }}
-    >
-      {children}
-    </button>
-  );
+function Stat({ children }: { children: ReactNode }) {
+  return <div style={{ fontFamily: MONO, fontSize: 12, color: C.muted }}>{children}</div>;
 }
 
 export function App() {
@@ -64,10 +54,12 @@ export function App() {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [scale, setScale] = useState<ScaleMode>('fit');
   const [fullscreen, setFullscreen] = useState(false);
   const [stats, setStats] = useState({ fps: 0, kbps: 0 });
-  const [page, setPage] = useState<'home' | 'settings' | 'about'>('home');
+  const [frameSize, setFrameSize] = useState<FrameSize | null>(null);
+  const [page, setPage] = useState<Page>('home');
+  const [settings, update, resetSettings] = useSettings();
+  const autoEntered = useRef(false);
 
   useEffect(() => {
     void window.phonebridge.getState().then(setSession);
@@ -75,7 +67,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    const onChange = () => {
+      const on = Boolean(document.fullscreenElement);
+      setFullscreen(on);
+      // If the user leaves fullscreen themselves, do not re-enter or exit on their behalf later.
+      if (!on) autoEntered.current = false;
+    };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
@@ -98,6 +95,40 @@ export function App() {
       cancelled = true;
     };
   }, [session.payload]);
+
+  const stream = session.status === 'streaming' ? session.streamInfo ?? null : null;
+  const streaming = stream !== null;
+  const connected = session.status === 'connected' || session.status === 'streaming';
+  const canStart = !busy && ['idle', 'expired', 'disconnected'].includes(session.status);
+  const canStop = !busy && ['waiting', 'connected', 'streaming'].includes(session.status);
+  const address = session.payload ? `${session.payload.host}:${session.payload.port}` : `:${DEFAULT_CONTROL_PORT}`;
+
+  // Orientation comes from the decoded frames, so it follows the phone when it rotates.
+  const frameOrientation: 'portrait' | 'landscape' | null = frameSize
+    ? frameSize.width > frameSize.height
+      ? 'landscape'
+      : 'portrait'
+    : null;
+
+  useEffect(() => {
+    if (!streaming) setFrameSize(null);
+  }, [streaming]);
+
+  // Auto fullscreen on landscape, exit when the stream goes back to portrait or stops.
+  useEffect(() => {
+    const wantFullscreen = settings.autoFullscreenLandscape && streaming && frameOrientation === 'landscape';
+    if (wantFullscreen) {
+      if (!document.fullscreenElement) {
+        autoEntered.current = true;
+        document.documentElement.requestFullscreen().catch(() => {
+          autoEntered.current = false;
+        });
+      }
+    } else if (autoEntered.current && document.fullscreenElement) {
+      autoEntered.current = false;
+      void document.exitFullscreen().catch(() => undefined);
+    }
+  }, [streaming, frameOrientation, settings.autoFullscreenLandscape]);
 
   const start = async () => {
     setBusy(true);
@@ -134,79 +165,93 @@ export function App() {
     }
   };
 
-  const stream = session.status === 'streaming' ? session.streamInfo ?? null : null;
-  const connected = session.status === 'connected' || session.status === 'streaming';
-  const canStart = !busy && ['idle', 'expired', 'disconnected'].includes(session.status);
-  const canStop = !busy && ['waiting', 'connected', 'streaming'].includes(session.status);
+  // Forced orientation sets the frame shape; auto follows the decoded frames.
+  const effectiveOrientation = settings.orientation === 'auto' ? frameOrientation : settings.orientation;
+  const videoBoxStyle: CSSProperties =
+    effectiveOrientation === 'portrait'
+      ? { width: 'auto', aspectRatio: '9 / 16', height: 520, maxHeight: settings.resolution, alignSelf: 'center' }
+      : {
+          width: '100%',
+          height: effectiveOrientation === 'landscape' ? 'calc(100vh - 250px)' : 520,
+          minHeight: 300,
+          maxHeight: settings.resolution,
+        };
 
-  const renderHome = () => {
-    if (connected) {
-      return (
-        <>
-          <div style={s.pill}>● Connecté</div>
-          <h1 style={s.h1}>État de la connexion</h1>
-          <p style={s.lead}>Votre écran est maintenant partagé sur cet ordinateur.</p>
-          <section style={s.card}>
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: C.greenBg, color: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 700 }}>✓</div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>Téléphone connecté !</div>
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {stream ? (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {SCALE_OPTIONS.map((o) => (
-                        <Btn key={o.value} active={scale === o.value} onClick={() => setScale(o.value)}>{o.label}</Btn>
-                      ))}
-                      <Btn onClick={toggleFullscreen} active={fullscreen}>{fullscreen ? 'Quitter le plein écran' : 'Plein écran'}</Btn>
-                    </div>
-                    <div style={{ fontFamily: MONO, fontSize: 12, color: C.muted }}>
-                      FPS {stats.fps} / {stream.fps} · {stats.kbps} kbps · {stream.width}×{stream.height}
-                    </div>
-                  </div>
-                  <div style={{ height: 360, display: 'flex' }}>
-                    <VideoPlayer stream={stream} mode={scale} onStats={setStats} />
-                  </div>
-                </>
-              ) : (
-                <div style={{ height: 200, borderRadius: 12, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, fontSize: 14 }}>
-                  En attente du flux vidéo…
+  const renderStreaming = () => (
+    <>
+      <div style={s.pill}>● Connecté</div>
+      <h1 style={pageTitle}>État de la connexion</h1>
+      <p style={pageLead}>Votre écran est maintenant partagé sur cet ordinateur.</p>
+      <section style={s.centerCard}>
+        <div style={{ width: 64, height: 64, borderRadius: '50%', background: C.greenBg, color: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <IconCheckLarge />
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 700 }}>Téléphone connecté !</div>
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {stream ? (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <Segmented<ScaleMode> options={SCALE_OPTIONS} value={settings.scale} onChange={(v) => update({ scale: v })} />
+                  <button type="button" onClick={toggleFullscreen} aria-pressed={fullscreen} style={ghostButton(fullscreen)}>
+                    {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+                  </button>
                 </div>
-              )}
+                <Stat>
+                  FPS {stats.fps} / {stream.fps} · {stats.kbps} kbps · {frameSize?.width ?? stream.width}×{frameSize?.height ?? stream.height}
+                </Stat>
+              </div>
+              <div style={videoBoxStyle}>
+                <VideoPlayer
+                  stream={stream}
+                  scale={settings.scale}
+                  codec={codecFor(settings.h264Profile)}
+                  hardwareAcceleration={settings.hardwareAcceleration}
+                  smoothing={settings.smoothing}
+                  pixelated={settings.pixelated}
+                  onStats={setStats}
+                  onFrameSize={setFrameSize}
+                />
+              </div>
+            </>
+          ) : (
+            <div style={{ height: 200, borderRadius: 12, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, fontSize: 14 }}>
+              En attente du flux vidéo…
             </div>
-            {canStop && (
-              <button onClick={stop} disabled={busy} style={{ ...s.btnDanger, ...(busy ? s.disabled : {}) }}>
-                Arrêter le partage
-              </button>
-            )}
-          </section>
-        </>
-      );
-    }
+          )}
+        </div>
+        {canStop && (
+          <button onClick={stop} disabled={busy} style={{ ...s.btnDanger, ...(busy ? s.disabled : {}) }}>
+            Arrêter le partage
+          </button>
+        )}
+      </section>
+    </>
+  );
 
+  const renderPairing = () => {
     const waiting = session.status === 'waiting' && qrUrl;
     return (
       <>
         <div style={s.pill}>● {waiting ? 'En attente du téléphone' : 'Prêt à connecter'}</div>
-        <h1 style={s.h1}>Connectez votre téléphone</h1>
-        <p style={s.lead}>
+        <h1 style={pageTitle}>Connectez votre téléphone</h1>
+        <p style={pageLead}>
           Cliquez sur le bouton ci-dessous pour générer un QR Code et établir une connexion en toute simplicité.
         </p>
-        <section style={s.card}>
+        <section style={s.centerCard}>
           {waiting ? (
             <>
               <div style={s.qrWrap}>
                 <img src={qrUrl} alt="QR code de connexion" width={220} height={220} style={{ display: 'block' }} />
               </div>
-              <div style={{ fontFamily: MONO, fontSize: 13, color: C.muted }}>
-                {session.payload?.host}:{session.payload?.port}
-              </div>
+              <div style={{ fontFamily: MONO, fontSize: 13, color: C.muted }}>{address}</div>
               <div style={{ fontSize: 14, color: C.muted, maxWidth: 420 }}>
                 Scannez ce code avec PhoneBridge Mobile sur le même réseau.
               </div>
             </>
           ) : (
-            <div style={{ width: 220, height: 220, borderRadius: 16, background: 'linear-gradient(135deg,#e8f0fe,#f8fbff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }}>
-              💻📱
+            <div style={{ width: 220, height: 220, borderRadius: 16, background: 'linear-gradient(135deg,#e8f0fe,#f8fbff)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue }}>
+              <IconPhone size={72} />
             </div>
           )}
           {canStart && (
@@ -215,7 +260,7 @@ export function App() {
             </button>
           )}
           {canStop && !connected && (
-            <button onClick={stop} disabled={busy} style={{ ...s.btnGhost, ...(busy ? s.disabled : {}) }}>
+            <button onClick={stop} disabled={busy} style={{ ...ghostButton(false), ...(busy ? s.disabled : {}) }}>
               Annuler
             </button>
           )}
@@ -237,23 +282,10 @@ export function App() {
     );
   };
 
-  const renderSettings = () => (
-    <>
-      <h1 style={s.h1}>Paramètres</h1>
-      <section style={s.card}>
-        <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
-          Port de contrôle : {DEFAULT_CONTROL_PORT}<br />
-          FPS cible : {TARGET_FPS}<br />
-          Codec : H.264 Baseline (Annex B), décodage WebCodecs
-        </div>
-      </section>
-    </>
-  );
-
   const renderAbout = () => (
     <>
-      <h1 style={s.h1}>À propos</h1>
-      <section style={s.card}>
+      <h1 style={pageTitle}>À propos</h1>
+      <section style={{ ...cardStyle, marginTop: 24 }}>
         <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
           PhoneBridge Desktop v0.1.0<br />
           Affichez l'écran de votre téléphone Android sur votre ordinateur, sans câble et sans Internet.
@@ -266,12 +298,20 @@ export function App() {
     <div style={s.root}>
       <aside style={s.sidebar}>
         <div style={s.brand}>
-          <span style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,0.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>📱</span>
+          <span style={s.brandIcon}>
+            <IconPhone size={18} />
+          </span>
           PhoneBridge
         </div>
         {NAV.map((n) => (
-          <button key={n.key} onClick={() => setPage(n.key as typeof page)} style={{ ...s.navItem, ...(page === n.key ? s.navActive : {}) }}>
-            <span style={{ width: 18, textAlign: 'center' }}>{n.icon}</span>
+          <button
+            key={n.key}
+            type="button"
+            aria-current={page === n.key ? 'page' : undefined}
+            onClick={() => setPage(n.key)}
+            style={{ ...s.navItem, ...(page === n.key ? s.navActive : {}) }}
+          >
+            <span style={{ width: 18, display: 'inline-flex', justifyContent: 'center' }}>{n.icon}</span>
             {n.label}
           </button>
         ))}
@@ -281,14 +321,25 @@ export function App() {
         </div>
       </aside>
       <main style={s.main}>
-        {page === 'home' && renderHome()}
-        {page === 'settings' && renderSettings()}
+        {page === 'home' && (connected ? renderStreaming() : renderPairing())}
+        {page === 'display' && <DisplayPage settings={settings} update={update} />}
+        {page === 'settings' && (
+          <SettingsPage settings={settings} update={update} reset={resetSettings} host={session.payload?.host ?? null} />
+        )}
         {page === 'about' && renderAbout()}
         <div style={s.footer}>
           <span>PORT {DEFAULT_CONTROL_PORT}</span>
-          <span>H.264 BASELINE · ANNEX B · WEBCODECS</span>
+          <span>H.264 · ANNEX B · WEBCODECS</span>
         </div>
       </main>
     </div>
+  );
+}
+
+function IconCheckLarge() {
+  return (
+    <svg width={32} height={32} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   );
 }

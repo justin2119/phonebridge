@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import electron from 'vite-plugin-electron/simple';
@@ -5,7 +6,7 @@ import electron from 'vite-plugin-electron/simple';
 export default defineConfig({
   resolve: {
     alias: {
-      '@phonebridge/protocol': new URL('../../packages/protocol/src/index.ts', import.meta.url).pathname,
+      '@phonebridge/protocol': fileURLToPath(new URL('../../packages/protocol/src/index.ts', import.meta.url)),
     },
   },
   plugins: [

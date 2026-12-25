@@ -13,6 +13,9 @@ const api = {
   stopSession: () => electron.ipcRenderer.invoke("session:stop"),
   getState: () => electron.ipcRenderer.invoke("session:getState"),
   onState: (cb) => subscribe("session:state", cb),
-  onFrame: (cb) => subscribe("session:frame", cb)
+  onFrame: (cb) => subscribe("session:frame", cb),
+  setFullscreen: (on) => electron.ipcRenderer.invoke("window:set-fullscreen", on),
+  isFullscreen: () => electron.ipcRenderer.invoke("window:is-fullscreen"),
+  onFullscreen: (cb) => subscribe("window:fullscreen", cb)
 };
 electron.contextBridge.exposeInMainWorld("phonebridge", api);

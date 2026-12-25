@@ -231,6 +231,8 @@ function createWindow() {
       nodeIntegration: false
     }
   });
+  win.on("enter-full-screen", () => send("window:fullscreen", true));
+  win.on("leave-full-screen", () => send("window:fullscreen", false));
   win.on("closed", () => {
     win = null;
   });
@@ -249,6 +251,11 @@ electron.app.whenReady().then(() => {
     return server.getState();
   });
   electron.ipcMain.handle("session:getState", () => server.getState());
+  electron.ipcMain.handle("window:set-fullscreen", (_event, on) => {
+    win == null ? void 0 : win.setFullScreen(Boolean(on));
+    return (win == null ? void 0 : win.isFullScreen()) ?? false;
+  });
+  electron.ipcMain.handle("window:is-fullscreen", () => (win == null ? void 0 : win.isFullScreen()) ?? false);
   createWindow();
   electron.app.on("activate", () => {
     if (electron.BrowserWindow.getAllWindows().length === 0) createWindow();

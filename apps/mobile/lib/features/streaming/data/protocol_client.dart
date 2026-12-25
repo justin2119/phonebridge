@@ -145,7 +145,8 @@ class ProtocolClient {
     while (true) {
       final newline = _rx.indexOf(0x0a);
       if (newline == -1) break;
-      final line = utf8.decode(_rx.sublist(0, newline));
+      // allowMalformed keeps one bad byte sequence from throwing inside the socket listener, which would drop the session.
+      final line = utf8.decode(_rx.sublist(0, newline), allowMalformed: true);
       _rx.removeRange(0, newline + 1);
       _handleLine(line);
       if (_socket == null) return;

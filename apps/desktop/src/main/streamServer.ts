@@ -20,6 +20,7 @@ import type { FramePacket } from '../shared/bridge';
 type RejectReason = Extract<ControlMessage, { type: 'pair_rejected' }>['reason'];
 
 const HANDSHAKE_TIMEOUT_MS = 10_000;
+const KEEPALIVE_DELAY_MS = 5_000;
 const LIVE_STATUSES: SessionStatus[] = ['waiting', 'connected', 'streaming'];
 
 /**
@@ -118,6 +119,8 @@ export class StreamServer extends EventEmitter {
     }
     this.sockets.add(socket);
     socket.setNoDelay(true);
+    // Keep-alive probes detect a dead Wi-Fi or hotspot link instead of leaving a silent half-open socket.
+    socket.setKeepAlive(true, KEEPALIVE_DELAY_MS);
 
     let phase: 'control' | 'frames' = 'control';
     let helloOk = false;

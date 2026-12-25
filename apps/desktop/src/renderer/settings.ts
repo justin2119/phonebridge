@@ -31,7 +31,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scale: 'fit',
   resolution: 1080,
   orientation: 'auto',
-  autoFullscreenLandscape: false,
+  // On by default: rotating the phone to landscape enters fullscreen on the PC.
+  autoFullscreenLandscape: true,
   targetFps: 60,
   smoothing: 'high',
   pixelated: false,

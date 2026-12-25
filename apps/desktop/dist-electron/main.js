@@ -15,6 +15,7 @@ const FRAME_HEADER_BYTES = 13;
 const FRAME_FLAG_KEYFRAME = 1;
 const MAX_FRAME_BYTES = 8 * 1024 * 1024;
 const HANDSHAKE_TIMEOUT_MS = 1e4;
+const KEEPALIVE_DELAY_MS = 5e3;
 const LIVE_STATUSES = ["waiting", "connected", "streaming"];
 class StreamServer extends node_events.EventEmitter {
   constructor() {
@@ -102,6 +103,7 @@ class StreamServer extends node_events.EventEmitter {
     }
     this.sockets.add(socket);
     socket.setNoDelay(true);
+    socket.setKeepAlive(true, KEEPALIVE_DELAY_MS);
     let phase = "control";
     let helloOk = false;
     let helloName = "Android device";

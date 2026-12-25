@@ -15,17 +15,24 @@ interface Props {
   hardwareAcceleration: boolean;
   smoothing: Smoothing;
   pixelated: boolean;
+  /** When true (fullscreen or landscape), the picture covers the whole box edge to edge with no black bars. */
+  fillViewport?: boolean;
   onStats?: (stats: { fps: number; kbps: number }) => void;
   onFrameSize?: (size: FrameSize) => void;
 }
 
-function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean): CSSProperties {
+function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean, fillViewport: boolean): CSSProperties {
   const base: CSSProperties = {
     display: 'block',
     background: '#000',
     borderRadius: 12,
     imageRendering: pixelated ? 'pixelated' : 'auto',
   };
+  // Fullscreen or landscape: stretch to the full box with no margins. cover keeps the aspect ratio and
+  // crops the overflow, so there are no black bars.
+  if (fillViewport) {
+    return { ...base, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', borderRadius: 0 };
+  }
   // Remplir: the canvas covers the whole wrapper with no gray margin. The crop is anchored to the bottom
   // so the phone's bottom navigation bar stays visible and the cut happens at the top instead.
   if (mode === 'fill') {
@@ -41,7 +48,7 @@ function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean): CSSP
  * Decodes Annex B H.264 frames from IPC with WebCodecs and draws them to a canvas.
  * When the phone rotates, the decoded frame size changes; the canvas follows it so the picture keeps its aspect.
  */
-export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smoothing, pixelated, onStats, onFrameSize }: Props) {
+export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smoothing, pixelated, fillViewport = false, onStats, onFrameSize }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [unsupported, setUnsupported] = useState(false);
   const [size, setSize] = useState<FrameSize>({ width: stream?.width ?? 0, height: stream?.height ?? 0 });
@@ -148,7 +155,7 @@ export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smooth
     return <p style={{ color: C.red, fontFamily: SANS }}>WebCodecs VideoDecoder n'est pas disponible dans cette fenêtre.</p>;
   }
 
-  const fill = scale === 'fill';
+  const fill = scale === 'fill' || fillViewport;
   return (
     <div
       style={{
@@ -162,7 +169,7 @@ export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smooth
         overflow: 'hidden',
       }}
     >
-      <canvas ref={canvasRef} style={canvasStyle(scale, size, pixelated)} />
+      <canvas ref={canvasRef} style={canvasStyle(scale, size, pixelated, fillViewport)} />
     </div>
   );
 }

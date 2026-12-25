@@ -136,6 +136,10 @@ class ScreenEncoder(private val config: CaptureConfig, private val projection: M
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, config.bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, config.fps)
+            // Ask the encoder to run at the target fps instead of letting it pick a lower rate under load.
+            setInteger(MediaFormat.KEY_OPERATING_RATE, config.fps)
+            // Priority 0 means real time. The encoder favors latency and frame rate over compression efficiency.
+            setInteger(MediaFormat.KEY_PRIORITY, 0)
             // A keyframe every 2 seconds. Every-frame keyframes waste bits and make the picture soft at 10 to 15 Mbps.
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
             // Level 4.2 covers 1920-pixel-wide frames. The desktop decoder is configured for the same level.

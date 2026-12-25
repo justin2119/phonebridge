@@ -21,6 +21,20 @@ interface Props {
   onFrameSize?: (size: FrameSize) => void;
 }
 
+// Fill modes pin the canvas to its wrapper with absolute positioning. This does not depend on percentage
+// heights resolving through the flex wrapper, which collapsed the canvas to 0px and showed black.
+const FILL_CANVAS: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  display: 'block',
+  background: '#000',
+  objectFit: 'cover',
+  borderRadius: 0,
+};
+
 function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean, fillViewport: boolean): CSSProperties {
   const base: CSSProperties = {
     display: 'block',
@@ -28,16 +42,13 @@ function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean, fillV
     borderRadius: 12,
     imageRendering: pixelated ? 'pixelated' : 'auto',
   };
+  const imageRendering = pixelated ? 'pixelated' : 'auto';
   // Fullscreen or landscape: stretch to the full box with no margins. cover keeps the aspect ratio and
   // crops the overflow, so there are no black bars.
-  if (fillViewport) {
-    return { ...base, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', borderRadius: 0 };
-  }
+  if (fillViewport) return { ...FILL_CANVAS, imageRendering, objectPosition: 'center' };
   // Remplir: the canvas covers the whole wrapper with no gray margin. The crop is anchored to the bottom
   // so the phone's bottom navigation bar stays visible and the cut happens at the top instead.
-  if (mode === 'fill') {
-    return { ...base, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center bottom', borderRadius: 0 };
-  }
+  if (mode === 'fill') return { ...FILL_CANVAS, imageRendering, objectPosition: 'center bottom' };
   // Auto width and height with max constraints keeps the aspect ratio, so the picture is never distorted.
   if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%' };
   const ratio = mode === '100' ? 1 : mode === '75' ? 0.75 : 0.5;
@@ -159,6 +170,7 @@ export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smooth
   return (
     <div
       style={{
+        position: 'relative',
         width: '100%',
         height: '100%',
         display: 'flex',

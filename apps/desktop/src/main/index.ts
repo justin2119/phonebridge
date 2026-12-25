@@ -15,7 +15,8 @@ function createWindow(): void {
     height: 760,
     title: 'PhoneBridge',
     webPreferences: {
-      preload: path.join(__dirname, '../preload/index.js'),
+      // Built by vite-plugin-electron to dist-electron/preload.js, next to main.js.
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -27,7 +28,8 @@ function createWindow(): void {
   if (process.env.VITE_DEV_SERVER_URL) {
     void win.loadURL(process.env.VITE_DEV_SERVER_URL);
   } else {
-    void win.loadFile(path.join(__dirname, '../../dist/index.html'));
+    // Renderer build output is apps/desktop/dist/index.html. __dirname is apps/desktop/dist-electron.
+    void win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
 }
 
@@ -43,6 +45,13 @@ app.whenReady().then(() => {
   ipcMain.handle('session:getState', () => server.getState());
 
   createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+}).catch((err: unknown) => {
+  console.error('PhoneBridge failed to start:', err);
+  app.exit(1);
 });
 
 app.on('window-all-closed', () => {

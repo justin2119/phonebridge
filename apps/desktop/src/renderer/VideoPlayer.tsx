@@ -1,15 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { VIDEO_CODEC, type StreamInfo } from '@phonebridge/protocol';
+import { C, MONO } from './theme';
+
+export type ScaleMode = 'fit' | 'fill' | '100' | '75' | '50';
 
 interface Props {
   stream: StreamInfo | null;
+  mode: ScaleMode;
+}
+
+function canvasStyle(mode: ScaleMode, width: number, height: number): CSSProperties {
+  const base: CSSProperties = { display: 'block', borderRadius: 0 };
+  if (mode === 'fill') return { ...base, width: '100%', height: '100%', objectFit: 'cover' };
+  if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' };
+  const ratio = mode === '100' ? 1 : mode === '75' ? 0.75 : 0.5;
+  return { ...base, width: Math.round(width * ratio), height: Math.round(height * ratio) };
+}
+
+function Metric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, fontFamily: MONO, fontSize: 11 }}>
+      <span style={{ color: C.dim, letterSpacing: 1 }}>{label}</span>
+      <span style={{ color: C.text }}>{value}</span>
+    </span>
+  );
 }
 
 /**
- * Decodes Annex B H.264 frames received over IPC with WebCodecs VideoDecoder
- * and draws each decoded frame onto a canvas. Shows FPS and received bitrate.
+ * Decodes Annex B H.264 frames received over IPC with WebCodecs VideoDecoder and draws each
+ * decoded frame onto a canvas. Scale mode only changes CSS, so it never reconfigures the decoder.
  */
-export function VideoPlayer({ stream }: Props) {
+export function VideoPlayer({ stream, mode }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [stats, setStats] = useState({ fps: 0, kbps: 0 });
   const [unsupported, setUnsupported] = useState(false);
@@ -89,18 +110,44 @@ export function VideoPlayer({ stream }: Props) {
 
   if (!active) return null;
   if (unsupported) {
-    return <p>This renderer does not support the WebCodecs VideoDecoder API, so video cannot be displayed.</p>;
+    return (
+      <div style={{ padding: 16, fontFamily: MONO, fontSize: 12, color: C.err }}>
+        WebCodecs VideoDecoder is not available in this renderer. Video cannot be displayed.
+      </div>
+    );
   }
 
+  const barStyle: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 20,
+    padding: '6px 12px',
+    borderBottom: `1px solid ${C.border}`,
+    background: C.panel,
+    flexWrap: 'wrap',
+  };
+
   return (
-    <div>
-      <canvas
-        ref={canvasRef}
-        style={{ width: '100%', maxWidth: 960, background: '#000', borderRadius: 8, display: 'block' }}
-      />
-      <p style={{ fontFamily: 'monospace' }}>
-        FPS: {stats.fps} | Bitrate: {stats.kbps} kbps | Target: {width}x{height} @ {stream?.fps ?? 0} fps
-      </p>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+      <div style={barStyle}>
+        <Metric label="FPS" value={stats.fps} />
+        <Metric label="BITRATE" value={`${stats.kbps} KBPS`} />
+        <Metric label="TARGET" value={`${width}x${height} @ ${stream?.fps ?? 0} FPS`} />
+        <Metric label="SCALE" value={mode.toUpperCase()} />
+      </div>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          background: '#000',
+          display: 'flex',
+          alignItems: mode === 'fit' || mode === 'fill' ? 'center' : 'flex-start',
+          justifyContent: 'center',
+        }}
+      >
+        <canvas ref={canvasRef} style={canvasStyle(mode, width, height)} />
+      </div>
     </div>
   );
 }

@@ -12,13 +12,17 @@ import kotlin.math.min
  * Width and height are floored to a multiple of 16. Hardware H.264 encoders on many Qualcomm
  * devices (including the Motorola Edge series) reject or fail on sizes that are not macroblock
  * aligned, and the virtual display must use exactly the same size as the encoder surface.
+ *
+ * Target is 60 FPS. Bitrate is clamped to 6 to 8 Mbps. The desktop decoder uses AVC level 3.2 to match.
  */
 data class CaptureConfig(val width: Int, val height: Int, val fps: Int, val bitrate: Int, val dpi: Int) {
     companion object {
-        const val FPS = 30
+        const val FPS = 60
         const val DEFAULT_MAX_LONG_SIDE = 1280
         const val FALLBACK_MAX_LONG_SIDE = 720
         private const val ALIGN = 16
+        private const val MIN_BITRATE = 6_000_000
+        private const val MAX_BITRATE = 8_000_000
 
         fun compute(context: Context, maxLongSide: Int = DEFAULT_MAX_LONG_SIDE): CaptureConfig {
             val wm = context.getSystemService(WindowManager::class.java)
@@ -30,7 +34,7 @@ data class CaptureConfig(val width: Int, val height: Int, val fps: Int, val bitr
             val scale = min(1f, maxLongSide.toFloat() / longSide)
             val w = align(metrics.widthPixels * scale)
             val h = align(metrics.heightPixels * scale)
-            val bitrate = (w.toLong() * h * FPS / 10).toInt().coerceIn(2_000_000, 8_000_000)
+            val bitrate = (w.toLong() * h * FPS / 6).toInt().coerceIn(MIN_BITRATE, MAX_BITRATE)
             return CaptureConfig(w, h, FPS, bitrate, metrics.densityDpi)
         }
 

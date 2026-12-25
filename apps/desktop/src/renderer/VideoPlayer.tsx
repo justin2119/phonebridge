@@ -1,38 +1,29 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { VIDEO_CODEC, type StreamInfo } from '@phonebridge/protocol';
-import { C, MONO } from './theme';
+import { C, SANS } from './theme';
 
 export type ScaleMode = 'fit' | 'fill' | '100' | '75' | '50';
 
 interface Props {
   stream: StreamInfo | null;
   mode: ScaleMode;
+  onStats?: (stats: { fps: number; kbps: number }) => void;
 }
 
 function canvasStyle(mode: ScaleMode, width: number, height: number): CSSProperties {
-  const base: CSSProperties = { display: 'block', borderRadius: 0 };
+  const base: CSSProperties = { display: 'block', borderRadius: 12, background: '#000' };
   if (mode === 'fill') return { ...base, width: '100%', height: '100%', objectFit: 'cover' };
   if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' };
   const ratio = mode === '100' ? 1 : mode === '75' ? 0.75 : 0.5;
   return { ...base, width: Math.round(width * ratio), height: Math.round(height * ratio) };
 }
 
-function Metric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, fontFamily: MONO, fontSize: 11 }}>
-      <span style={{ color: C.dim, letterSpacing: 1 }}>{label}</span>
-      <span style={{ color: C.text }}>{value}</span>
-    </span>
-  );
-}
-
 /**
  * Decodes Annex B H.264 frames received over IPC with WebCodecs VideoDecoder and draws each
- * decoded frame onto a canvas. Scale mode only changes CSS, so it never reconfigures the decoder.
+ * decoded frame onto a canvas. Scale mode only changes CSS, so the decoder is not reconfigured.
  */
-export function VideoPlayer({ stream, mode }: Props) {
+export function VideoPlayer({ stream, mode, onStats }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [stats, setStats] = useState({ fps: 0, kbps: 0 });
   const [unsupported, setUnsupported] = useState(false);
 
   const active = stream !== null;
@@ -96,7 +87,7 @@ export function VideoPlayer({ stream, mode }: Props) {
     });
 
     const timer = setInterval(() => {
-      setStats({ fps: decodedFrames, kbps: Math.round((receivedBytes * 8) / 1000) });
+      onStats?.({ fps: decodedFrames, kbps: Math.round((receivedBytes * 8) / 1000) });
       decodedFrames = 0;
       receivedBytes = 0;
     }, 1000);
@@ -106,48 +97,18 @@ export function VideoPlayer({ stream, mode }: Props) {
       unsubscribe();
       if (decoder.state !== 'closed') decoder.close();
     };
+    // onStats is intentionally left out so a new callback identity does not reset the decoder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, width, height]);
 
   if (!active) return null;
   if (unsupported) {
-    return (
-      <div style={{ padding: 16, fontFamily: MONO, fontSize: 12, color: C.err }}>
-        WebCodecs VideoDecoder is not available in this renderer. Video cannot be displayed.
-      </div>
-    );
+    return <p style={{ color: C.red, fontFamily: SANS }}>WebCodecs VideoDecoder is not available in this renderer.</p>;
   }
 
-  const barStyle: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 20,
-    padding: '6px 12px',
-    borderBottom: `1px solid ${C.border}`,
-    background: C.panel,
-    flexWrap: 'wrap',
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <div style={barStyle}>
-        <Metric label="FPS" value={stats.fps} />
-        <Metric label="BITRATE" value={`${stats.kbps} KBPS`} />
-        <Metric label="TARGET" value={`${width}x${height} @ ${stream?.fps ?? 0} FPS`} />
-        <Metric label="SCALE" value={mode.toUpperCase()} />
-      </div>
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflow: 'auto',
-          background: '#000',
-          display: 'flex',
-          alignItems: mode === 'fit' || mode === 'fill' ? 'center' : 'flex-start',
-          justifyContent: 'center',
-        }}
-      >
-        <canvas ref={canvasRef} style={canvasStyle(mode, width, height)} />
-      </div>
+    <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0b1220', borderRadius: 12 }}>
+      <canvas ref={canvasRef} style={canvasStyle(mode, width, height)} />
     </div>
   );
 }

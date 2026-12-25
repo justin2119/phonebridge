@@ -4,69 +4,58 @@ import { DEFAULT_CONTROL_PORT, TARGET_FPS, type SessionState } from '@phonebridg
 import { VideoPlayer, type ScaleMode } from './VideoPlayer';
 import { C, MONO, SANS } from './theme';
 
-const STATUS: Record<SessionState['status'], { label: string; color: string; text: string }> = {
-  idle: { label: 'STANDBY', color: C.dim, text: 'No active session. Start a session to display the pairing code.' },
-  waiting: { label: 'WAITING FOR HANDSHAKE', color: C.warn, text: 'Scan the code with PhoneBridge Mobile on the same network.' },
-  connected: { label: 'HANDSHAKE OK', color: C.ok, text: 'Phone paired. Waiting for the stream to start.' },
-  streaming: { label: 'STREAMING', color: C.ok, text: 'Live H.264 stream active.' },
-  expired: { label: 'CODE EXPIRED', color: C.err, text: 'Pairing code expired. Start a new session.' },
-  disconnected: { label: 'DISCONNECTED', color: C.err, text: 'Phone disconnected. Start a new session to reconnect.' },
-};
-
 const SCALE_OPTIONS: { value: ScaleMode; label: string }[] = [
   { value: '100', label: '100%' },
   { value: '75', label: '75%' },
   { value: '50', label: '50%' },
-  { value: 'fit', label: 'FIT' },
-  { value: 'fill', label: 'FILL' },
+  { value: 'fit', label: 'Ajuster' },
 ];
 
-const STEPS = [
-  'Connecter le téléphone au même réseau local ou au hotspot Windows.',
-  'Ouvrir PhoneBridge Mobile et scanner le QR code.',
-  "Valider l'autorisation MediaProjection pour lancer le flux H.264.",
+const FEATURES = [
+  { icon: '\u{1F4F6}', title: "Point d'accès", text: 'Activé automatiquement' },
+  { icon: '\u{1F512}', title: 'Connexion sécurisée', text: 'Aucune donnée en ligne' },
+  { icon: '\u26A1', title: 'Rapide & Simple', text: 'En 3 étapes seulement' },
 ];
 
-const s = {
-  root: { display: 'flex', flexDirection: 'column', height: '100vh', background: C.bg, color: C.text, fontFamily: SANS, WebkitFontSmoothing: 'antialiased' } as CSSProperties,
-  header: { display: 'flex', flexDirection: 'column', borderBottom: `1px solid ${C.border}`, background: C.panel } as CSSProperties,
-  headerRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '10px 16px' } as CSSProperties,
-  toolRow: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 16px', borderTop: `1px solid ${C.border}` } as CSSProperties,
-  brand: { fontFamily: MONO, fontSize: 13, fontWeight: 700, letterSpacing: 2 } as CSSProperties,
-  tag: { fontFamily: MONO, fontSize: 10, letterSpacing: 1, color: C.dim } as CSSProperties,
-  telemetry: { fontFamily: MONO, fontSize: 11, color: C.muted } as CSSProperties,
-  main: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' } as CSSProperties,
-  footer: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, padding: '6px 16px', borderTop: `1px solid ${C.border}`, background: C.panel, fontFamily: MONO, fontSize: 11, color: C.muted } as CSSProperties,
-  frame: { position: 'relative', border: `1px solid ${C.border}`, background: 'rgba(24,24,27,0.6)', padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 } as CSSProperties,
-  qrBox: { background: '#ffffff', padding: 12, border: `1px solid ${C.borderStrong}` } as CSSProperties,
-  stepRow: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 0', borderBottom: `1px solid ${C.border}`, fontSize: 13, color: C.muted } as CSSProperties,
-  stepBadge: { flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text, border: `1px solid ${C.borderStrong}`, background: C.panelAlt, padding: '3px 6px' } as CSSProperties,
-  button: { fontFamily: MONO, fontSize: 12, letterSpacing: 1, padding: '7px 14px', border: `1px solid ${C.borderStrong}`, background: C.panelAlt, color: C.text, cursor: 'pointer', borderRadius: 0 } as CSSProperties,
-  buttonActive: { borderColor: C.text, color: C.text, background: C.border } as CSSProperties,
-  buttonDisabled: { opacity: 0.4, cursor: 'not-allowed' } as CSSProperties,
+const NAV = [
+  { key: 'home', label: 'Accueil', icon: '\u2302' },
+  { key: 'settings', label: 'Paramètres', icon: '\u2699' },
+  { key: 'about', label: 'À propos', icon: '\u24D8' },
+];
+
+const s: Record<string, CSSProperties> = {
+  root: { display: 'flex', height: '100vh', background: C.bg, color: C.text, fontFamily: SANS, WebkitFontSmoothing: 'antialiased' },
+  sidebar: { width: 220, flexShrink: 0, background: `linear-gradient(180deg, ${C.navy} 0%, ${C.navyDeep} 100%)`, color: '#fff', display: 'flex', flexDirection: 'column', padding: '24px 16px', boxSizing: 'border-box' },
+  brand: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, fontWeight: 700, marginBottom: 32 },
+  navItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', borderRadius: 10, fontSize: 14, color: 'rgba(255,255,255,0.82)', cursor: 'pointer', border: 'none', background: 'transparent', width: '100%', textAlign: 'left', fontFamily: SANS, marginBottom: 4 },
+  navActive: { background: C.blue, color: '#fff', boxShadow: '0 4px 14px rgba(42,125,250,0.35)' },
+  sideFoot: { marginTop: 'auto', fontSize: 11, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 },
+  main: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', padding: '28px 36px', boxSizing: 'border-box' },
+  pill: { display: 'inline-flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start', padding: '6px 12px', borderRadius: 999, background: C.greenBg, color: C.green, fontSize: 12, fontWeight: 600 },
+  h1: { fontSize: 30, fontWeight: 700, margin: '14px 0 8px', color: C.text },
+  lead: { fontSize: 14, color: C.muted, margin: 0, maxWidth: 620, lineHeight: 1.6 },
+  card: { background: C.card, borderRadius: 16, boxShadow: '0 10px 30px rgba(15,31,77,0.08)', padding: 32, marginTop: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center' },
+  btnPrimary: { display: 'inline-flex', alignItems: 'center', gap: 10, padding: '13px 26px', borderRadius: 12, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, boxShadow: '0 6px 18px rgba(42,125,250,0.35)' },
+  btnDanger: { display: 'inline-flex', alignItems: 'center', gap: 10, padding: '13px 26px', borderRadius: 12, border: 'none', background: C.red, color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS },
+  btnGhost: { padding: '8px 14px', borderRadius: 10, border: `1px solid ${C.line}`, background: C.card, color: C.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS },
+  btnGhostActive: { background: C.blue, borderColor: C.blue, color: '#fff' },
+  disabled: { opacity: 0.45, cursor: 'not-allowed' },
+  qrWrap: { padding: 14, background: '#fff', borderRadius: 14, border: `1px solid ${C.line}` },
+  features: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginTop: 'auto', paddingTop: 24 },
+  feature: { background: C.card, borderRadius: 14, padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 14px rgba(15,31,77,0.05)' },
+  featIcon: { width: 42, height: 42, borderRadius: 12, background: '#e8f0fe', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 },
+  footer: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: C.muted, fontFamily: MONO, marginTop: 16 },
 };
 
-function Button({ onClick, disabled, active, children }: { onClick: () => void; disabled?: boolean; active?: boolean; children: ReactNode }) {
+function Btn({ children, onClick, disabled, active, style }: { children: ReactNode; onClick: () => void; disabled?: boolean; active?: boolean; style?: CSSProperties }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      style={{ ...s.button, ...(active ? s.buttonActive : {}), ...(disabled ? s.buttonDisabled : {}) }}
+      style={{ ...s.btnGhost, ...(active ? s.btnGhostActive : {}), ...(disabled ? s.disabled : {}), ...style }}
     >
       {children}
     </button>
-  );
-}
-
-function Corners() {
-  const base: CSSProperties = { position: 'absolute', width: 10, height: 10, borderColor: C.borderStrong, borderStyle: 'solid', borderWidth: 0 };
-  return (
-    <>
-      <span style={{ ...base, top: -1, left: -1, borderTopWidth: 1, borderLeftWidth: 1 }} />
-      <span style={{ ...base, top: -1, right: -1, borderTopWidth: 1, borderRightWidth: 1 }} />
-      <span style={{ ...base, bottom: -1, left: -1, borderBottomWidth: 1, borderLeftWidth: 1 }} />
-      <span style={{ ...base, bottom: -1, right: -1, borderBottomWidth: 1, borderRightWidth: 1 }} />
-    </>
   );
 }
 
@@ -77,6 +66,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [scale, setScale] = useState<ScaleMode>('fit');
   const [fullscreen, setFullscreen] = useState(false);
+  const [stats, setStats] = useState({ fps: 0, kbps: 0 });
+  const [page, setPage] = useState<'home' | 'settings' | 'about'>('home');
 
   useEffect(() => {
     void window.phonebridge.getState().then(setSession);
@@ -96,7 +87,7 @@ export function App() {
       return;
     }
     let cancelled = false;
-    QRCode.toDataURL(JSON.stringify(session.payload), { width: 240, margin: 1, errorCorrectionLevel: 'M' })
+    QRCode.toDataURL(JSON.stringify(session.payload), { width: 220, margin: 1, errorCorrectionLevel: 'M' })
       .then((url) => {
         if (!cancelled) setQrUrl(url);
       })
@@ -143,107 +134,161 @@ export function App() {
     }
   };
 
+  const stream = session.status === 'streaming' ? session.streamInfo ?? null : null;
+  const connected = session.status === 'connected' || session.status === 'streaming';
   const canStart = !busy && ['idle', 'expired', 'disconnected'].includes(session.status);
   const canStop = !busy && ['waiting', 'connected', 'streaming'].includes(session.status);
-  const st = STATUS[session.status];
-  const stream = session.status === 'streaming' ? session.streamInfo ?? null : null;
-  const orientation = stream ? (stream.height >= stream.width ? 'PORTRAIT' : 'LANDSCAPE') : 'AUTO';
-  const address = session.payload ? `${session.payload.host}:${session.payload.port}` : `:${DEFAULT_CONTROL_PORT}`;
+
+  const renderHome = () => {
+    if (connected) {
+      return (
+        <>
+          <div style={s.pill}>● Connecté</div>
+          <h1 style={s.h1}>État de la connexion</h1>
+          <p style={s.lead}>Votre écran est maintenant partagé sur cet ordinateur.</p>
+          <section style={s.card}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: C.greenBg, color: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 700 }}>✓</div>
+            <div style={{ fontSize: 22, fontWeight: 700 }}>Téléphone connecté !</div>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {stream ? (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {SCALE_OPTIONS.map((o) => (
+                        <Btn key={o.value} active={scale === o.value} onClick={() => setScale(o.value)}>{o.label}</Btn>
+                      ))}
+                      <Btn onClick={toggleFullscreen} active={fullscreen}>{fullscreen ? 'Quitter le plein écran' : 'Plein écran'}</Btn>
+                    </div>
+                    <div style={{ fontFamily: MONO, fontSize: 12, color: C.muted }}>
+                      FPS {stats.fps} / {stream.fps} · {stats.kbps} kbps · {stream.width}×{stream.height}
+                    </div>
+                  </div>
+                  <div style={{ height: 360, display: 'flex' }}>
+                    <VideoPlayer stream={stream} mode={scale} onStats={setStats} />
+                  </div>
+                </>
+              ) : (
+                <div style={{ height: 200, borderRadius: 12, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, fontSize: 14 }}>
+                  En attente du flux vidéo…
+                </div>
+              )}
+            </div>
+            {canStop && (
+              <button onClick={stop} disabled={busy} style={{ ...s.btnDanger, ...(busy ? s.disabled : {}) }}>
+                Arrêter le partage
+              </button>
+            )}
+          </section>
+        </>
+      );
+    }
+
+    const waiting = session.status === 'waiting' && qrUrl;
+    return (
+      <>
+        <div style={s.pill}>● {waiting ? 'En attente du téléphone' : 'Prêt à connecter'}</div>
+        <h1 style={s.h1}>Connectez votre téléphone</h1>
+        <p style={s.lead}>
+          Cliquez sur le bouton ci-dessous pour générer un QR Code et établir une connexion en toute simplicité.
+        </p>
+        <section style={s.card}>
+          {waiting ? (
+            <>
+              <div style={s.qrWrap}>
+                <img src={qrUrl} alt="QR code de connexion" width={220} height={220} style={{ display: 'block' }} />
+              </div>
+              <div style={{ fontFamily: MONO, fontSize: 13, color: C.muted }}>
+                {session.payload?.host}:{session.payload?.port}
+              </div>
+              <div style={{ fontSize: 14, color: C.muted, maxWidth: 420 }}>
+                Scannez ce code avec PhoneBridge Mobile sur le même réseau.
+              </div>
+            </>
+          ) : (
+            <div style={{ width: 220, height: 220, borderRadius: 16, background: 'linear-gradient(135deg,#e8f0fe,#f8fbff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }}>
+              💻📱
+            </div>
+          )}
+          {canStart && (
+            <button onClick={start} disabled={busy} style={{ ...s.btnPrimary, ...(busy ? s.disabled : {}) }}>
+              Connecter mon téléphone
+            </button>
+          )}
+          {canStop && !connected && (
+            <button onClick={stop} disabled={busy} style={{ ...s.btnGhost, ...(busy ? s.disabled : {}) }}>
+              Annuler
+            </button>
+          )}
+          {error && <div role="alert" style={{ color: C.red, fontSize: 13 }}>{error}</div>}
+          {session.status === 'expired' && <div style={{ color: C.amber, fontSize: 13 }}>Le code a expiré. Relancez la connexion.</div>}
+        </section>
+        <div style={s.features}>
+          {FEATURES.map((f) => (
+            <div key={f.title} style={s.feature}>
+              <div style={s.featIcon}>{f.icon}</div>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{f.title}</div>
+                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{f.text}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  };
+
+  const renderSettings = () => (
+    <>
+      <h1 style={s.h1}>Paramètres</h1>
+      <section style={s.card}>
+        <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+          Port de contrôle : {DEFAULT_CONTROL_PORT}<br />
+          FPS cible : {TARGET_FPS}<br />
+          Codec : H.264 Baseline (Annex B), décodage WebCodecs
+        </div>
+      </section>
+    </>
+  );
+
+  const renderAbout = () => (
+    <>
+      <h1 style={s.h1}>À propos</h1>
+      <section style={s.card}>
+        <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+          PhoneBridge Desktop v0.1.0<br />
+          Affichez l'écran de votre téléphone Android sur votre ordinateur, sans câble et sans Internet.
+        </div>
+      </section>
+    </>
+  );
 
   return (
     <div style={s.root}>
-      <header style={s.header}>
-        <div style={s.headerRow}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={s.brand}>PHONEBRIDGE</span>
-            <span style={s.tag}>DESKTOP WORKSTATION v0.1.0</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: MONO, fontSize: 11, border: `1px solid ${C.borderStrong}`, padding: '4px 8px', color: C.text }}>
-              <span style={{ width: 7, height: 7, background: st.color }} />
-              {st.label}
-            </span>
-            <span style={s.telemetry}>TCP {address}</span>
-            <span style={s.telemetry}>TARGET {stream?.fps ?? TARGET_FPS} FPS</span>
-          </div>
+      <aside style={s.sidebar}>
+        <div style={s.brand}>
+          <span style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,0.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>📱</span>
+          PhoneBridge
         </div>
-        {session.status === 'streaming' && (
-          <div style={s.toolRow}>
-            <span style={{ ...s.tag, marginRight: 8 }}>SCALE</span>
-            {SCALE_OPTIONS.map((opt) => (
-              <Button key={opt.value} active={scale === opt.value} onClick={() => setScale(opt.value)}>
-                {opt.label}
-              </Button>
-            ))}
-            <span style={{ ...s.tag, margin: '0 8px 0 16px' }}>ORIENTATION {orientation}</span>
-            <span style={{ flex: 1 }} />
-            <Button onClick={toggleFullscreen} active={fullscreen}>
-              {fullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
-            </Button>
-          </div>
-        )}
-      </header>
-
+        {NAV.map((n) => (
+          <button key={n.key} onClick={() => setPage(n.key as typeof page)} style={{ ...s.navItem, ...(page === n.key ? s.navActive : {}) }}>
+            <span style={{ width: 18, textAlign: 'center' }}>{n.icon}</span>
+            {n.label}
+          </button>
+        ))}
+        <div style={s.sideFoot}>
+          <div>PhoneBridge v0.1.0</div>
+          <div style={{ color: '#86efac', marginTop: 4 }}>✓ 100 % Gratuit</div>
+        </div>
+      </aside>
       <main style={s.main}>
-        {stream ? (
-          <VideoPlayer stream={stream} mode={scale} />
-        ) : (
-          <div style={{ padding: 24, display: 'grid', gridTemplateColumns: 'minmax(260px, 320px) 1fr', gap: 24, alignItems: 'start' }}>
-            <section style={s.frame}>
-              <Corners />
-              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: C.muted }}>APPAIRAGE DU PÉRIPHÉRIQUE</div>
-              {session.status === 'waiting' && qrUrl ? (
-                <div style={s.qrBox}>
-                  <img src={qrUrl} alt="Pairing QR code" width={240} height={240} style={{ display: 'block' }} />
-                </div>
-              ) : (
-                <div style={{ width: 264, height: 264, border: `1px dashed ${C.borderStrong}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 11, color: C.dim }}>
-                  NO PAIRING CODE
-                </div>
-              )}
-              <div style={{ fontFamily: MONO, fontSize: 12, color: C.text }}>{address}</div>
-            </section>
-
-            <section style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div>
-                <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: C.dim, marginBottom: 6 }}>STATUS</div>
-                <div style={{ fontSize: 14, color: C.text }}>{st.text}</div>
-                {session.deviceName && (
-                  <div style={{ fontFamily: MONO, fontSize: 11, color: C.muted, marginTop: 6 }}>DEVICE {session.deviceName}</div>
-                )}
-              </div>
-
-              <div>
-                {STEPS.map((step, i) => (
-                  <div key={step} style={{ ...s.stepRow, ...(i === 0 ? { borderTop: `1px solid ${C.border}` } : {}) }}>
-                    <span style={s.stepBadge}>[0{i + 1}]</span>
-                    <span>{step}</span>
-                  </div>
-                ))}
-              </div>
-
-              {error && (
-                <div role="alert" style={{ fontFamily: MONO, fontSize: 12, color: C.err, border: `1px solid ${C.err}`, padding: '8px 10px' }}>
-                  {error}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                {canStart && <Button onClick={start}>START SESSION</Button>}
-                {canStop && <Button onClick={stop}>STOP SESSION</Button>}
-              </div>
-            </section>
-          </div>
-        )}
+        {page === 'home' && renderHome()}
+        {page === 'settings' && renderSettings()}
+        {page === 'about' && renderAbout()}
+        <div style={s.footer}>
+          <span>PORT {DEFAULT_CONTROL_PORT}</span>
+          <span>H.264 BASELINE · ANNEX B · WEBCODECS</span>
+        </div>
       </main>
-
-      <footer style={s.footer}>
-        <span>ENCODER: H.264 BASELINE (ANNEX B) | DECODER: WEBCODECS API</span>
-        <span>PORT: {DEFAULT_CONTROL_PORT}</span>
-        <span>
-          {stream ? `STREAM: ${stream.width}x${stream.height} @ ${stream.fps} FPS` : 'STANDBY: 0 FPS | 0 KB/S'}
-        </span>
-      </footer>
     </div>
   );
 }

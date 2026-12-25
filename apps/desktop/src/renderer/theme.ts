@@ -1,16 +1,19 @@
 export const C = {
-  bg: '#09090b',
-  panel: '#111114',
-  panelAlt: '#18181b',
-  border: '#27272a',
-  borderStrong: '#3f3f46',
-  text: '#f4f4f5',
-  muted: '#a1a1aa',
-  dim: '#71717a',
-  ok: '#34d399',
-  warn: '#fbbf24',
-  err: '#f87171',
+  navy: '#1e3a8a',
+  navyDeep: '#0f1f4d',
+  blue: '#2a7dfa',
+  blueHover: '#1f6ae6',
+  bg: '#eef4fc',
+  card: '#ffffff',
+  text: '#1e293b',
+  muted: '#64748b',
+  line: '#e2e8f0',
+  green: '#16a34a',
+  greenBg: '#dcfce7',
+  red: '#dc2626',
+  redBg: '#fee2e2',
+  amber: '#d97706',
 } as const;
 
-export const MONO = "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace";
 export const SANS = "'Inter', 'Segoe UI', system-ui, sans-serif";
+export const MONO = "'JetBrains Mono', Consolas, monospace";

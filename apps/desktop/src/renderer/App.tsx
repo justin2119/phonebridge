@@ -4,6 +4,7 @@ import { DEFAULT_CONTROL_PORT, type SessionState } from '@phonebridge/protocol';
 import { VideoPlayer, type FrameSize } from './VideoPlayer';
 import { DisplayPage } from './DisplayPage';
 import { SettingsPage } from './SettingsPage';
+import { AboutPage } from './AboutPage';
 import { IconBolt, IconDisplay, IconHome, IconInfo, IconPhone, IconSettings, IconShield, IconWifi } from './icons';
 import { C, MONO, SANS } from './theme';
 import { SCALE_OPTIONS, codecFor, useSettings, type ScaleMode } from './settings';
@@ -282,18 +283,6 @@ export function App() {
     );
   };
 
-  const renderAbout = () => (
-    <>
-      <h1 style={pageTitle}>À propos</h1>
-      <section style={{ ...cardStyle, marginTop: 24 }}>
-        <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
-          PhoneBridge Desktop v0.1.0<br />
-          Affichez l'écran de votre téléphone Android sur votre ordinateur, sans câble et sans Internet.
-        </div>
-      </section>
-    </>
-  );
-
   return (
     <div style={s.root}>
       <aside style={s.sidebar}>
@@ -316,7 +305,7 @@ export function App() {
           </button>
         ))}
         <div style={s.sideFoot}>
-          <div>PhoneBridge v0.1.0</div>
+          <div>PhoneBridge v1.0.0</div>
           <div style={{ color: '#86efac', marginTop: 4 }}>✓ 100 % Gratuit</div>
         </div>
       </aside>
@@ -326,7 +315,7 @@ export function App() {
         {page === 'settings' && (
           <SettingsPage settings={settings} update={update} reset={resetSettings} host={session.payload?.host ?? null} />
         )}
-        {page === 'about' && renderAbout()}
+        {page === 'about' && <AboutPage />}
         <div style={s.footer}>
           <span>PORT {DEFAULT_CONTROL_PORT}</span>
           <span>H.264 · ANNEX B · WEBCODECS</span>

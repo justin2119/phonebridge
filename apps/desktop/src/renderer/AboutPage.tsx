@@ -1,95 +1,72 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Card, pageLead, pageTitle } from './ui';
-import { C, MONO, SANS } from './theme';
-import { IconCheck, IconPhone, IconShield, IconWifi, IconBolt } from './icons';
-
-const APP_VERSION = 'v1.0.0';
-const BUILD = 'Build 2026.12';
+import { pageTitle } from './ui';
+import { C, SANS } from './theme';
+import { IconBolt, IconPhone, IconShield } from './icons';
 
 const AUTHOR = {
   name: 'Justin BINA',
-  alias: 'BINA TOYI / Justin.dev',
-  roles: ['Solutions Architect & Lead Developer', 'Founder & CEO, ErreurZéro / B-SOLUTIONS'],
+  roles: ['Ingénieur Logiciel & Architecte Solutions', 'Fondateur de ErreurZéro & B-SOLUTIONS'],
+  location: 'Basé à Lomé, Togo',
   github: 'https://github.com/justin2119',
+  githubLabel: 'github.com/justin2119',
   email: 'justin2119@gmail.com',
 };
 
-const REPO_URL = 'https://github.com/justin2119/phonebridge';
-
-const STACK: { platform: string; items: string[] }[] = [
+const HIGHLIGHTS: { icon: ReactNode; title: string; text: string }[] = [
   {
-    platform: 'Desktop',
-    items: ['Electron 33', 'React 19', 'TypeScript', 'Vite 6', 'WebCodecs VideoDecoder API', 'HTML5 Canvas'],
+    icon: <IconBolt size={22} />,
+    title: 'Ultra-rapide & fluide',
+    text: 'Diffusion en temps réel jusqu\u2019à 60 images par seconde.',
   },
   {
-    platform: 'Mobile',
-    items: ['Flutter 3.24', 'Android MediaProjection', 'MediaCodec H.264 Baseline'],
+    icon: <IconShield size={22} />,
+    title: '100 % privé & sécurisé',
+    text: 'Vos données restent strictement sur votre réseau local.',
+  },
+  {
+    icon: <IconPhone size={22} />,
+    title: 'Sans fil & gratuit',
+    text: 'Aucun câble requis, aucune inscription, 100 % gratuit et open source.',
   },
 ];
 
-const PROTOCOL_FIELDS: { name: string; size: string }[] = [
-  { name: 'Length', size: '4 octets' },
-  { name: 'Flags', size: '1 octet' },
-  { name: 'Timestamp', size: '8 octets' },
-];
-
-const FEATURES: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <IconBolt size={20} />, title: 'Miroir basse latence', text: 'Jusqu\u2019à 60 FPS' },
-  { icon: <IconWifi size={20} />, title: 'Wi-Fi ou point d\u2019accès', text: 'Connexion directe locale' },
-  { icon: <IconShield size={20} />, title: 'Hors ligne', text: 'Aucune Internet requis, 100 % privé' },
-  { icon: <IconCheck size={20} />, title: '100 % gratuit', text: 'Open source, licence MIT' },
-];
-
-const badge: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  padding: '4px 10px',
-  borderRadius: 999,
-  background: '#e8f0fe',
-  color: C.blue,
-  fontSize: 12,
-  fontWeight: 600,
+const page: CSSProperties = {
   fontFamily: SANS,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 24,
+  maxWidth: 760,
 };
 
-const chip: CSSProperties = {
-  display: 'inline-flex',
-  padding: '5px 11px',
-  borderRadius: 8,
-  background: '#f1f5f9',
-  color: C.text,
-  fontSize: 12,
-  fontWeight: 600,
-  fontFamily: MONO,
+const card: CSSProperties = {
+  background: C.card,
+  borderRadius: 18,
+  boxShadow: '0 10px 30px rgba(15,31,77,0.07)',
+  padding: 28,
+  boxSizing: 'border-box',
 };
-
-const label: CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: 1, color: C.muted, textTransform: 'uppercase', marginBottom: 8 };
-
-const linkStyle: CSSProperties = { color: C.blue, fontWeight: 600, textDecoration: 'none', fontSize: 14 };
 
 export function AboutPage() {
   return (
-    <>
-      <h1 style={pageTitle}>À propos</h1>
-      <p style={pageLead}>Affichez l'écran de votre téléphone Android sur votre ordinateur, sans câble et sans Internet.</p>
+    <div style={page}>
+      <div>
+        <h1 style={pageTitle}>À propos</h1>
+      </div>
 
       <section
         style={{
-          marginTop: 20,
-          borderRadius: 16,
-          padding: 28,
+          ...card,
           background: `linear-gradient(135deg, ${C.navy} 0%, ${C.navyDeep} 100%)`,
           color: '#fff',
           display: 'flex',
           alignItems: 'center',
           gap: 20,
-          boxShadow: '0 10px 30px rgba(15,31,77,0.18)',
         }}
       >
         <span
           style={{
-            width: 64,
-            height: 64,
+            width: 60,
+            height: 60,
             borderRadius: 16,
             background: 'rgba(255,255,255,0.15)',
             display: 'inline-flex',
@@ -98,131 +75,65 @@ export function AboutPage() {
             flexShrink: 0,
           }}
         >
-          <IconPhone size={32} />
+          <IconPhone size={30} />
         </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>PhoneBridge Desktop</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 4 }}>
-            Connecter • Partager • Profiter
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>PhoneBridge</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 6, lineHeight: 1.6, maxWidth: 520 }}>
+            PhoneBridge est une solution moderne de partage d'écran qui connecte instantanément votre smartphone à votre ordinateur, en toute simplicité et sans passer par Internet.
           </div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
-          <span style={{ ...badge, background: 'rgba(255,255,255,0.18)', color: '#fff' }}>{APP_VERSION}</span>
-          <span style={{ ...badge, background: 'rgba(255,255,255,0.12)', color: '#fff', fontFamily: MONO }}>{BUILD}</span>
         </div>
       </section>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 20, marginTop: 20 }}>
-        <Card title="Auteur" subtitle="Créateur de PhoneBridge">
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: C.text }}>{AUTHOR.name}</div>
-            <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{AUTHOR.alias}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+        {HIGHLIGHTS.map((h) => (
+          <div key={h.title} style={{ ...card, padding: 22, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: '#e8f0fe',
+                color: C.blue,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {h.icon}
+            </span>
+            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{h.title}</div>
+            <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.6 }}>{h.text}</div>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {AUTHOR.roles.map((r) => (
-              <span key={r} style={badge}>
-                {r}
-              </span>
-            ))}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
-            <a href={AUTHOR.github} target="_blank" rel="noreferrer" style={linkStyle}>
-              GitHub : justin2119
-            </a>
-            <a href={`mailto:${AUTHOR.email}`} style={linkStyle}>
-              {AUTHOR.email}
-            </a>
-          </div>
-        </Card>
+        ))}
+      </div>
 
-        <Card title="Projet" subtitle="Licence et dépôt">
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <span style={badge}>Licence MIT</span>
-            <span style={badge}>100 % gratuit</span>
-            <span style={badge}>Open source</span>
-          </div>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" style={linkStyle}>
-            {REPO_URL}
+      <section style={card}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, color: C.muted, textTransform: 'uppercase', marginBottom: 14 }}>
+          Créateur
+        </div>
+        <div style={{ fontSize: 20, fontWeight: 700, color: C.text }}>{AUTHOR.name}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, fontSize: 14, color: C.text }}>
+          {AUTHOR.roles.map((r) => (
+            <div key={r}>{r}</div>
+          ))}
+          <div style={{ color: C.muted }}>{AUTHOR.location}</div>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 18, fontSize: 13 }}>
+          <a href={AUTHOR.github} target="_blank" rel="noreferrer" style={{ color: C.blue, textDecoration: 'none', fontWeight: 600 }}>
+            GitHub · {AUTHOR.githubLabel}
           </a>
-          <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.6 }}>
-            Conçu et développé au Togo (Lomé) par Justin BINA.
-          </div>
-        </Card>
-      </div>
+          <a href={`mailto:${AUTHOR.email}`} style={{ color: C.blue, textDecoration: 'none', fontWeight: 600 }}>
+            Contact · {AUTHOR.email}
+          </a>
+        </div>
+      </section>
 
-      <div style={{ marginTop: 20 }}>
-        <Card title="Architecture & stack" subtitle="Technologies utilisées">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 20 }}>
-            {STACK.map((g) => (
-              <div key={g.platform}>
-                <div style={label}>{g.platform}</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {g.items.map((i) => (
-                    <span key={i} style={chip}>
-                      {i}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div>
-            <div style={label}>Protocole</div>
-            <div style={{ fontSize: 14, color: C.text, marginBottom: 10 }}>
-              Protocole binaire personnalisé sur TCP, port 47800, avec unités NAL au format Annex B.
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              {PROTOCOL_FIELDS.map((f, i) => (
-                <span key={f.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ ...chip, background: '#e8f0fe', color: C.blue }}>
-                    {f.name} · {f.size}
-                  </span>
-                  {i < PROTOCOL_FIELDS.length - 1 && <span style={{ color: C.muted }}>|</span>}
-                </span>
-              ))}
-              <span style={{ ...chip, background: '#dcfce7', color: C.green }}>+ NAL Annex B</span>
-            </div>
-            <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>En-tête de 13 octets : Length | Flags | Timestamp.</div>
-          </div>
-        </Card>
-      </div>
-
-      <div style={{ marginTop: 20 }}>
-        <Card title="Fonctionnalités" subtitle="Ce que fait PhoneBridge">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 12, background: '#f8fbff', border: `1px solid ${C.line}` }}
-              >
-                <span
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 10,
-                    background: '#e8f0fe',
-                    color: C.blue,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {f.icon}
-                </span>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{f.title}</div>
-                  <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{f.text}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <div style={{ fontSize: 12, color: C.muted, textAlign: 'center', marginTop: 24, fontFamily: MONO }}>
-        © 2026 Justin BINA · PhoneBridge {APP_VERSION} · MIT
-      </div>
-    </>
+      <footer style={{ textAlign: 'center', fontSize: 12, color: C.muted, lineHeight: 1.8, paddingBottom: 8 }}>
+        <div>Version 1.0.0</div>
+        <div>Conçu avec passion à Lomé par Justin BINA</div>
+        <div>Licence MIT</div>
+      </footer>
+    </div>
   );
 }

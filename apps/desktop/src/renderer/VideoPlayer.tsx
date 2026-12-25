@@ -26,7 +26,11 @@ function canvasStyle(mode: ScaleMode, size: FrameSize, pixelated: boolean): CSSP
     borderRadius: 12,
     imageRendering: pixelated ? 'pixelated' : 'auto',
   };
-  if (mode === 'fill') return { ...base, width: '100%', height: '100%', objectFit: 'cover' };
+  // Remplir: the canvas covers the whole wrapper with no gray margin. The crop is anchored to the bottom
+  // so the phone's bottom navigation bar stays visible and the cut happens at the top instead.
+  if (mode === 'fill') {
+    return { ...base, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center bottom', borderRadius: 0 };
+  }
   // Auto width and height with max constraints keeps the aspect ratio, so the picture is never distorted.
   if (mode === 'fit') return { ...base, maxWidth: '100%', maxHeight: '100%' };
   const ratio = mode === '100' ? 1 : mode === '75' ? 0.75 : 0.5;
@@ -144,6 +148,7 @@ export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smooth
     return <p style={{ color: C.red, fontFamily: SANS }}>WebCodecs VideoDecoder n'est pas disponible dans cette fenêtre.</p>;
   }
 
+  const fill = scale === 'fill';
   return (
     <div
       style={{
@@ -153,7 +158,7 @@ export function VideoPlayer({ stream, scale, codec, hardwareAcceleration, smooth
         alignItems: 'center',
         justifyContent: 'center',
         background: '#0b1220',
-        borderRadius: 12,
+        borderRadius: fill ? 0 : 12,
         overflow: 'hidden',
       }}
     >

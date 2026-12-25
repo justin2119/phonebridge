@@ -168,8 +168,12 @@ export function App() {
 
   // Forced orientation sets the frame shape; auto follows the decoded frames.
   const effectiveOrientation = settings.orientation === 'auto' ? frameOrientation : settings.orientation;
-  const videoBoxStyle: CSSProperties =
-    effectiveOrientation === 'portrait'
+  const fill = settings.scale === 'fill';
+  // Remplir: the box takes the full width and all the height left under the header, with no fixed cap.
+  // Other modes keep the framed sizes so the picture keeps its shape.
+  const videoBoxStyle: CSSProperties = fill
+    ? { width: '100%', height: 'calc(100vh - 230px)', minHeight: 360, maxHeight: 'none', alignSelf: 'stretch', borderRadius: 12, overflow: 'hidden' }
+    : effectiveOrientation === 'portrait'
       ? { width: 'auto', aspectRatio: '9 / 16', height: 520, maxHeight: settings.resolution, alignSelf: 'center' }
       : {
           width: '100%',
